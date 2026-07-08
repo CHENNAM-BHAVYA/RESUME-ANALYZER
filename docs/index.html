@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer</title>
+    <meta
+      name="description"
+      content="Resume Analyzer is a Flask-based app that screens resumes against job descriptions using skills, ATS, experience, and semantic matching."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f172a;
+        --card: #111827;
+        --text: #e5e7eb;
+        --accent: #38bdf8;
+        --accent2: #818cf8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background: linear-gradient(135deg, var(--bg), #1e293b);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      header {
+        padding: 48px 0 24px;
+      }
+      h1 { font-size: 2.4rem; margin-bottom: 10px; }
+      .hero {
+        background: rgba(17, 24, 39, 0.85);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 18px;
+        padding: 28px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+      }
+      .btn {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 12px 18px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        color: #fff;
+        text-decoration: none;
+        font-weight: 700;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-top: 24px;
+      }
+      .card {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      footer {
+        padding: 28px 0 40px;
+        color: #cbd5e1;
+        font-size: 0.95rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="hero">
+          <h1>Resume Analyzer</h1>
+          <p>
+            A lightweight Flask application that parses resumes, evaluates them against job descriptions,
+            and provides recruiter-friendly match scores.
+          </p>
+          <a class="btn" href="https://github.com/CHENNAM-BHAVYA/RESUME-ANALYZER">View on GitHub</a>
+        </div>
+      </header>
+
+      <section class="grid">
+        <div class="card">
+          <h3>Upload & Parse</h3>
+          <p>Accepts PDF and DOCX resumes and extracts useful content automatically.</p>
+        </div>
+        <div class="card">
+          <h3>Smart Scoring</h3>
+          <p>Combines skills, ATS formatting, experience, and semantic similarity into one score.</p>
+        </div>
+        <div class="card">
+          <h3>Recruiter Dashboard</h3>
+          <p>Helps recruiters review jobs and see which candidates best match each posting.</p>
+        </div>
+      </section>
+
+      <footer>
+        <p>Hosted from GitHub Pages for project presentation and documentation.</p>
+      </footer>
+    </div>
+  </body>
+</html>
