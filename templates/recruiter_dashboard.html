@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+
+{% block title %}Recruiter Dashboard - Resume Screening Automation System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .job-list-card {
+        padding: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1 class="dashboard-title">Recruiter Dashboard</h1>
+        <p style="color: var(--text-secondary);">Screen resumes, manage job requirements, and view automated scoring reports.</p>
+    </div>
+    <a href="/jobs/new" class="btn btn-primary">
+        <i data-lucide="plus-circle" style="width: 18px; height: 18px;"></i>
+        <span>Post New Job</span>
+    </a>
+</div>
+
+<!-- Stats Indicators -->
+<div class="stats-grid">
+    <div class="glass-panel stat-card">
+        <div>
+            <span class="stat-label">Active Job Openings</span>
+            <h2 class="stat-value">{{ stats.total_jobs }}</h2>
+        </div>
+        <span class="stat-desc">Positions currently open for screening</span>
+    </div>
+    
+    <div class="glass-panel stat-card">
+        <div>
+            <span class="stat-label">Resumes Processed</span>
+            <h2 class="stat-value">{{ stats.total_resumes }}</h2>
+        </div>
+        <span class="stat-desc">Successfully parsed and analyzed</span>
+    </div>
+
+    <div class="glass-panel stat-card">
+        <div>
+            <span class="stat-label">Shortlisted Candidates</span>
+            <h2 class="stat-value" style="color: var(--success); background: none; -webkit-text-fill-color: var(--success);">
+                {{ stats.shortlisted }}
+            </h2>
+        </div>
+        <span class="stat-desc">Candidates marked for interviews</span>
+    </div>
+
+    <div class="glass-panel stat-card">
+        <div>
+            <span class="stat-label">Average Match Score</span>
+            <h2 class="stat-value" style="color: var(--secondary); background: none; -webkit-text-fill-color: var(--secondary);">
+                {{ stats.avg_score }}%
+            </h2>
+        </div>
+        <span class="stat-desc">Overall match across all applications</span>
+    </div>
+</div>
+
+<div class="dashboard-charts">
+    <!-- Left Panel: Job Listings -->
+    <div class="glass-panel job-list-card">
+        <h3 class="chart-title">Manage Job Openings</h3>
+        
+        {% if jobs %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Job Title</th>
+                            <th>Required Experience</th>
+                            <th>Candidates Applied</th>
+                            <th>Average Match</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in jobs %}
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 600;">{{ job.title }}</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">Posted {{ job.created_at.strftime('%Y-%m-%d') }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-primary">{{ job.experience_years }}+ Years</span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-secondary">{{ job.scores|length }} Applications</span>
+                                </td>
+                                <td>
+                                    {% if job.scores %}
+                                        <strong style="color: var(--secondary);">{{ job.avg_score }}%</strong>
+                                    {% else %}
+                                        <span style="color: var(--text-muted);">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <a href="/jobs/{{ job.id }}" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                            <i data-lucide="eye" style="width: 14px; height: 14px;"></i>
+                                            <span>View & Rank</span>
+                                        </a>
+                                        <form method="POST" action="/jobs/{{ job.id }}/delete" onsubmit="return confirm('Are you sure you want to delete this job and all associated scores?');">
+                                            <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                                <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-secondary);">
+                <i data-lucide="briefcase" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                <p>No job postings created yet.</p>
+                <a href="/jobs/new" class="btn btn-primary" style="margin-top: 1rem;">Create Your First Job</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Panel: Analytics -->
+    <div class="glass-panel chart-card" style="display: flex; flex-direction: column;">
+        <h3 class="chart-title">Recruitment Metrics</h3>
+        <div style="flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 250px;">
+            <canvas id="scoreDistChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Import Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Initialize chart
+    const ctx = document.getElementById('scoreDistChart').getContext('2d');
+    
+    // Inject backend statistics data
+    const chartData = {
+        labels: ['Excellent (>80%)', 'Good (60-80%)', 'Average (40-60%)', 'Low (<40%)'],
+        data: [
+            {{ stats.excellent }},
+            {{ stats.good }},
+            {{ stats.average }},
+            {{ stats.low }}
+        ]
+    };
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: chartData.labels,
+            datasets: [{
+                data: chartData.data,
+                backgroundColor: [
+                    'rgba(16, 185, 129, 0.7)', // Success Green
+                    'rgba(6, 182, 212, 0.7)',  // Cyan
+                    'rgba(245, 158, 11, 0.7)',  // Warning Orange
+                    'rgba(239, 68, 68, 0.7)'   // Danger Red
+                ],
+                borderColor: [
+                    '#10b981',
+                    '#06b6d4',
+                    '#f59e0b',
+                    '#ef4444'
+                ],
+                borderWidth: 1.5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#a1a1aa',
+                        font: {
+                            family: 'Outfit',
+                            size: 11
+                        },
+                        padding: 15
+                    }
+                }
+            },
+            cutout: '65%'
+        }
+    });
+</script>
+{% endblock %}

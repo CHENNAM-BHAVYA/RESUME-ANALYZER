@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - Resume Screening Automation System{% endblock %}
+
+{% block content %}
+<div class="glass-panel form-container" style="max-width: 520px; margin: 3rem auto;">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        <i data-lucide="user-plus" style="width: 40px; height: 40px; color: var(--primary); margin-bottom: 0.5rem;"></i>
+        <h2 class="form-title">Create Account</h2>
+        <p class="form-subtitle">Register to begin automating your recruitment or applying for jobs</p>
+    </div>
+
+    <form method="POST" action="/register">
+        <div class="form-group">
+            <label class="form-label" for="name">Full Name</label>
+            <input type="text" id="name" name="name" class="form-control" placeholder="John Doe" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="email">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" placeholder="john.doe@example.com" required>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="role">Account Type / Role</label>
+            <select id="role" name="role" class="form-control" required>
+                <option value="" disabled selected>Select your role...</option>
+                <option value="recruiter">Recruiter (Post jobs and screen resumes)</option>
+                <option value="candidate">Candidate (Upload resume and see match scores)</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+            <span>Sign Up</span>
+            <i data-lucide="check" style="width: 16px; height: 16px;"></i>
+        </button>
+    </form>
+
+    <div class="form-footer">
+        Already have an account? <a href="/login">Login here</a>
+    </div>
+</div>
+{% endblock %}

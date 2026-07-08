@@ -1,0 +1,450 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ job.title }} - Applicant Ranking{% endblock %}
+
+{% block content %}
+<div>
+    <!-- Header -->
+    <div style="margin-bottom: 2rem;">
+        <a href="/recruiter/dashboard" class="btn btn-secondary" style="padding: 0.5rem 1rem; margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+            Back to Dashboard
+        </a>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 class="dashboard-title">{{ job.title }}</h1>
+                <p style="color: var(--text-secondary); margin-top: 0.25rem;">
+                    Screening results for posted job requirement.
+                </p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <span class="badge badge-primary" style="padding: 0.5rem 1rem;">Required Exp: {{ job.experience_years }}+ Yrs</span>
+                <span class="badge badge-secondary" style="padding: 0.5rem 1rem;">Education: {{ job.education }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Specs -->
+    <div class="glass-panel" style="padding: 1.5rem; margin-bottom: 2.5rem;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary); border-left: 3px solid var(--primary); padding-left: 0.5rem;">Job Specifications</h3>
+        <p style="font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1rem;">{{ job.description }}</p>
+        <div>
+            <span style="font-size: 0.9rem; font-weight: 600; color: var(--text-primary); display: block; margin-bottom: 0.5rem;">Job Skills:</span>
+            <div class="skills-container">
+                {% for skill in job.required_skills.split(',') %}
+                    {% if skill.strip() %}
+                        <span class="skill-tag">{{ skill.strip().upper() }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Applicants List -->
+    <div class="glass-panel" style="padding: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+            <h3 class="chart-title" style="margin-bottom: 0;">Ranked Applicants ({{ scores|length }})</h3>
+            
+            <!-- Filters -->
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                <div style="position: relative;">
+                    <input type="text" id="candidateSearch" class="form-control" placeholder="Search by name or skill..." style="padding: 0.5rem 1rem; font-size: 0.85rem; width: 220px;">
+                </div>
+                <select id="scoreFilter" class="form-control" style="padding: 0.5rem 2.5rem 0.5rem 1rem; font-size: 0.85rem; width: 160px; margin: 0;">
+                    <option value="0">All Match Scores</option>
+                    <option value="80">Excellent (>80%)</option>
+                    <option value="60">Good (>60%)</option>
+                    <option value="40">Average (>40%)</option>
+                </select>
+            </div>
+        </div>
+
+        {% if scores %}
+            <div class="table-container">
+                <table id="applicantsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px; text-align: center;">Rank</th>
+                            <th>Candidate Details</th>
+                            <th style="text-align: center;">Match Score</th>
+                            <th>Breakdown (Skill / Exp / Semantic)</th>
+                            <th style="text-align: center;">Status</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for score in scores %}
+                            {% set details = score.get_details_dict() %}
+                            <tr class="applicant-row" data-name="{{ score.resume.parsed_name|lower }}" data-skills="{{ score.resume.parsed_skills|lower }}" data-score="{{ score.overall_score }}">
+                                <td style="text-align: center; font-weight: 700; font-size: 1.1rem; color: {% if loop.index == 1 %}var(--success){% elif loop.index == 2 %}var(--secondary){% else %}var(--text-secondary){% endif %};">
+                                    #{{ loop.index }}
+                                </td>
+                                <td>
+                                    <div style="font-weight: 600; font-size: 1rem; color: var(--text-primary);">{{ score.resume.parsed_name or 'Unknown' }}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.25rem;">
+                                        <span style="display: flex; align-items: center; gap: 0.25rem;">
+                                            <i data-lucide="mail" style="width: 12px; height: 12px;"></i> {{ score.resume.parsed_email or 'N/A' }}
+                                        </span>
+                                        {% if score.resume.parsed_phone %}
+                                            <span style="display: flex; align-items: center; gap: 0.25rem;">
+                                                <i data-lucide="phone" style="width: 12px; height: 12px;"></i> {{ score.resume.parsed_phone }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td style="text-align: center;">
+                                    {% if score.overall_score >= 80 %}
+                                        <span class="score-pill score-high">{{ score.overall_score }}%</span>
+                                    {% elif score.overall_score >= 60 %}
+                                        <span class="score-pill score-medium">{{ score.overall_score }}%</span>
+                                    {% else %}
+                                        <span class="score-pill score-low">{{ score.overall_score }}%</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; flex-direction: column; gap: 0.35rem; width: 220px; font-size: 0.75rem; color: var(--text-secondary);">
+                                        <div style="display: flex; justify-content: space-between;">
+                                            <span>Skills Matched:</span> <strong>{{ score.skill_score }}%</strong>
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between;">
+                                            <span>Experience Match:</span> <strong>{{ score.experience_score }}%</strong>
+                                        </div>
+                                        <div style="display: flex; justify-content: space-between;">
+                                            <span>Semantic Fit:</span> <strong>{{ score.tfidf_score }}%</strong>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span class="badge {% if score.status == 'Shortlisted' %}badge-success{% elif score.status == 'Rejected' %}badge-danger{% else %}badge-warning{% endif %}">
+                                        {{ score.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 0.4rem; justify-content: flex-end; align-items: center;">
+                                        <!-- View Details Side-Drawer Trigger -->
+                                        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;" 
+                                                onclick="openDetailDrawer({{ score.id }}, '{{ score.resume.parsed_name }}', '{{ score.resume.parsed_email }}', '{{ score.resume.parsed_phone }}', '{{ details|tojson|safe }}', {{ score.overall_score }}, {{ score.skill_score }}, {{ score.experience_score }}, {{ score.tfidf_score }}, '/uploads/{{ score.resume.filename }}')">
+                                            <i data-lucide="info" style="width: 14px; height: 14px;"></i>
+                                            <span>Review</span>
+                                        </button>
+                                        
+                                        <!-- Quick Shortlist / Reject Form -->
+                                        <form method="POST" action="/scores/{{ score.id }}/status" style="display: inline-block;">
+                                            <input type="hidden" name="status" value="Shortlisted">
+                                            <button type="submit" class="btn btn-success" style="padding: 0.4rem 0.6rem;" title="Shortlist Candidate">
+                                                <i data-lucide="check" style="width: 14px; height: 14px;"></i>
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="/scores/{{ score.id }}/status" style="display: inline-block;">
+                                            <input type="hidden" name="status" value="Rejected">
+                                            <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.6rem;" title="Reject Candidate">
+                                                <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-secondary);">
+                <i data-lucide="users" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                <p>No candidates have applied for this job opening yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- SIDE DRAWER PANEL FOR DETAILS -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDetailDrawer()"></div>
+<div class="drawer" id="detailDrawer" style="width: 500px; right: -500px;">
+    <button class="drawer-close" onclick="closeDetailDrawer()">&times;</button>
+    <div style="margin-bottom: 1.5rem; text-align: center; border-bottom: 1px solid var(--border-glass); padding-bottom: 1.5rem;">
+        <i data-lucide="scan" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 0.5rem;"></i>
+        <h2 id="drawerCandidateName" style="font-size: 1.5rem; font-weight: 700;">Candidate Name</h2>
+        <span id="drawerOverallScore" class="score-pill score-high" style="margin-top: 0.5rem; font-size: 1.1rem; padding: 0.5rem 1rem;">95% ATS MATCH</span>
+    </div>
+
+    <!-- Section 1: ATS Formatting Checklist -->
+    <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1.25rem; background: rgba(255,255,255,0.01);">
+        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.25rem; display: flex; justify-content: space-between;">
+            <span>ATS Formatting Audit</span>
+            <span id="drawerAtsScore" style="color: var(--secondary);">80%</span>
+        </h4>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.65rem;" id="atsChecklist">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- Section 2: Hard & Soft Skills -->
+    <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1.25rem; background: rgba(255,255,255,0.01);">
+        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.25rem; display: flex; justify-content: space-between;">
+            <span>Skills Core Alignment</span>
+            <span id="drawerSkillsScore" style="color: var(--secondary);">90%</span>
+        </h4>
+        
+        <div style="margin-bottom: 0.75rem;">
+            <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">Hard / Technical Skills:</div>
+            <div class="skills-container" id="hardSkillsComp"></div>
+        </div>
+        <div>
+            <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">Soft / Operational Skills:</div>
+            <div class="skills-container" id="softSkillsComp"></div>
+        </div>
+    </div>
+
+    <!-- Section 3: Experience & Job Title Match -->
+    <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1.25rem; background: rgba(255,255,255,0.01);">
+        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.25rem; display: flex; justify-content: space-between;">
+            <span>Experience & Job Fit</span>
+            <span id="drawerExpScore" style="color: var(--secondary);">100%</span>
+        </h4>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.65rem;" id="expTitleChecklist">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- Section 4: Readability & Semantic Fit -->
+    <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1.5rem; background: rgba(255,255,255,0.01);">
+        <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.25rem; display: flex; justify-content: space-between;">
+            <span>Readability & Semantic Score</span>
+            <span id="drawerSemanticScore" style="color: var(--secondary);">75%</span>
+        </h4>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.65rem;" id="readabilityChecklist">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- Resume Actions -->
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; border-top: 1px solid var(--border-glass); padding-top: 1.5rem;">
+        <a id="drawerDownloadLink" href="#" class="btn btn-secondary" target="_blank" style="width: 100%;">
+            <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+            <span>Download Resume File</span>
+        </a>
+        <div style="display: flex; gap: 0.5rem; width: 100%;">
+            <form id="drawerShortlistForm" method="POST" action="" style="flex: 1;">
+                <input type="hidden" name="status" value="Shortlisted">
+                <button type="submit" class="btn btn-success" style="width: 100%;">Shortlist</button>
+            </form>
+            <form id="drawerRejectForm" method="POST" action="" style="flex: 1;">
+                <input type="hidden" name="status" value="Rejected">
+                <button type="submit" class="btn btn-danger" style="width: 100%;">Reject</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Search and Filter logic
+    const searchInput = document.getElementById('candidateSearch');
+    const scoreFilter = document.getElementById('scoreFilter');
+    const rows = document.querySelectorAll('.applicant-row');
+
+    function filterTable() {
+        const query = searchInput.value.toLowerCase();
+        const minScore = parseFloat(scoreFilter.value);
+
+        rows.forEach(row => {
+            const name = row.getAttribute('data-name') || '';
+            const skills = row.getAttribute('data-skills') || '';
+            const score = parseFloat(row.getAttribute('data-score')) || 0;
+
+            const matchesSearch = name.includes(query) || skills.includes(query);
+            const matchesScore = score >= minScore;
+
+            if (matchesSearch && matchesScore) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    searchInput.addEventListener('input', filterTable);
+    scoreFilter.addEventListener('change', filterTable);
+
+    // Detail Drawer logic
+    const overlay = document.getElementById('drawerOverlay');
+    const drawer = document.getElementById('detailDrawer');
+
+    function openDetailDrawer(scoreId, name, email, phone, matchDetailsStr, overall, skillScore, expScore, tfidfScore, fileUrl) {
+        let details = {};
+        try {
+            details = typeof matchDetailsStr === 'string' ? JSON.parse(matchDetailsStr) : matchDetailsStr;
+        } catch(e) {
+            console.error("Failed to parse matchDetails JSON", e);
+        }
+
+        // Set basic details
+        document.getElementById('drawerCandidateName').textContent = name || 'Unknown Candidate';
+        
+        // Overall Score Pill
+        const overallEl = document.getElementById('drawerOverallScore');
+        overallEl.textContent = overall + '% ATS MATCH SCORE';
+        overallEl.className = 'score-pill ' + (overall >= 80 ? 'score-high' : (overall >= 60 ? 'score-medium' : 'score-low'));
+
+        // Set Sub-Scores
+        document.getElementById('drawerAtsScore').textContent = (details.ats_score !== undefined ? details.ats_score : 50.0) + '%';
+        document.getElementById('drawerSkillsScore').textContent = skillScore + '%';
+        document.getElementById('drawerExpScore').textContent = expScore + '%';
+        document.getElementById('drawerSemanticScore').textContent = (details.semantic_score !== undefined ? details.semantic_score : tfidfScore) + '%';
+
+        // 1. ATS CHECKLIST POPULATION
+        const atsContainer = document.getElementById('atsChecklist');
+        atsContainer.innerHTML = '';
+        
+        // Email address
+        const emailDiv = document.createElement('div');
+        emailDiv.style.display = 'flex';
+        emailDiv.style.justifyContent = 'space-between';
+        emailDiv.innerHTML = `<span>Email: <strong>${email || 'Missing'}</strong></span>` + 
+            (email ? `<span style="color: var(--success); font-weight:600;">✓ Found</span>` : `<span style="color: var(--danger); font-weight:600;">✗ Missing</span>`);
+        atsContainer.appendChild(emailDiv);
+
+        // Phone number
+        const phoneDiv = document.createElement('div');
+        phoneDiv.style.display = 'flex';
+        phoneDiv.style.justifyContent = 'space-between';
+        phoneDiv.innerHTML = `<span>Phone: <strong>${phone || 'Missing'}</strong></span>` + 
+            (phone ? `<span style="color: var(--success); font-weight:600;">✓ Found</span>` : `<span style="color: var(--danger); font-weight:600;">✗ Missing</span>`);
+        atsContainer.appendChild(phoneDiv);
+
+        // LinkedIn link
+        const linkedinDiv = document.createElement('div');
+        linkedinDiv.style.display = 'flex';
+        linkedinDiv.style.justifyContent = 'space-between';
+        const hasLinkedin = details.linkedin_found;
+        linkedinDiv.innerHTML = `<span>LinkedIn Profile Link</span>` + 
+            (hasLinkedin ? `<span style="color: var(--success); font-weight:600;">✓ Found</span>` : `<span style="color: var(--danger); font-weight:600;">✗ Missing</span>`);
+        atsContainer.appendChild(linkedinDiv);
+
+        // Section Headings
+        const sectionsDiv = document.createElement('div');
+        sectionsDiv.style.display = 'flex';
+        sectionsDiv.style.justifyContent = 'space-between';
+        const foundCount = details.sections_found ? details.sections_found.length : 3;
+        const missingList = details.sections_missing || [];
+        sectionsDiv.innerHTML = `<span>Section Headings: <strong>${foundCount}/4</strong></span>` +
+            (foundCount === 4 ? `<span style="color: var(--success); font-weight:600;">✓ Perfect</span>` : `<span style="color: var(--warning); font-weight:600;" title="Missing: ${missingList.join(', ')}">⚠ Missing Sections</span>`);
+        atsContainer.appendChild(sectionsDiv);
+
+        // 2. HARD & SOFT SKILLS COMPARISON
+        const hardContainer = document.getElementById('hardSkillsComp');
+        const softContainer = document.getElementById('softSkillsComp');
+        hardContainer.innerHTML = '';
+        softContainer.innerHTML = '';
+
+        const mHard = details.matched_hard_skills || details.matched_skills || [];
+        const missingHard = details.missing_hard_skills || details.missing_skills || [];
+        const mSoft = details.matched_soft_skills || [];
+        const missingSoft = details.missing_soft_skills || [];
+
+        if (mHard.length === 0 && missingHard.length === 0) {
+            hardContainer.innerHTML = '<span style="color:var(--text-muted); font-size:0.8rem;">None required/identified</span>';
+        } else {
+            mHard.forEach(s => {
+                hardContainer.innerHTML += `<span class="skill-tag matched"><i data-lucide="check" style="width:10px; height:10px; display:inline-block; margin-right:2px;"></i>${s}</span>`;
+            });
+            missingHard.forEach(s => {
+                hardContainer.innerHTML += `<span class="skill-tag missing"><i data-lucide="x" style="width:10px; height:10px; display:inline-block; margin-right:2px;"></i>${s}</span>`;
+            });
+        }
+
+        if (mSoft.length === 0 && missingSoft.length === 0) {
+            softContainer.innerHTML = '<span style="color:var(--text-muted); font-size:0.8rem;">None required/identified</span>';
+        } else {
+            mSoft.forEach(s => {
+                softContainer.innerHTML += `<span class="skill-tag matched"><i data-lucide="check" style="width:10px; height:10px; display:inline-block; margin-right:2px;"></i>${s}</span>`;
+            });
+            missingSoft.forEach(s => {
+                softContainer.innerHTML += `<span class="skill-tag missing"><i data-lucide="x" style="width:10px; height:10px; display:inline-block; margin-right:2px;"></i>${s}</span>`;
+            });
+        }
+
+        // 3. EXPERIENCE & TITLE MATCHING
+        const expContainer = document.getElementById('expTitleChecklist');
+        expContainer.innerHTML = '';
+
+        const extExp = details.extracted_experience || 0;
+        const reqExp = details.required_experience || 0;
+        const expMatchDiv = document.createElement('div');
+        expMatchDiv.style.display = 'flex';
+        expMatchDiv.style.justifyContent = 'space-between';
+        expMatchDiv.innerHTML = `<span>Work Experience: <strong>${extExp} Yrs</strong> (Req: ${reqExp} Yrs)</span>` +
+            (extExp >= reqExp ? `<span style="color: var(--success); font-weight:600;">✓ Aligned</span>` : `<span style="color: var(--warning); font-weight:600;">⚠ Under-experienced</span>`);
+        expContainer.appendChild(expMatchDiv);
+
+        const titleDiv = document.createElement('div');
+        titleDiv.style.display = 'flex';
+        titleDiv.style.justifyContent = 'space-between';
+        const titleMatched = details.job_title_matched;
+        titleDiv.innerHTML = `<span>Target Job Title Match</span>` +
+            (titleMatched ? `<span style="color: var(--success); font-weight:600;">✓ Found in Resume</span>` : `<span style="color: var(--warning); font-weight:600;">⚠ Title mismatch</span>`);
+        expContainer.appendChild(titleDiv);
+
+        const eduDiv = document.createElement('div');
+        eduDiv.style.display = 'flex';
+        eduDiv.style.justifyContent = 'space-between';
+        const extEdu = details.extracted_education || 'None';
+        const reqEdu = details.required_education || 'Any';
+        let eduMatch = false;
+        if (reqEdu === 'Any' || extEdu.toLowerCase() === reqEdu.toLowerCase() || 
+            (reqEdu === 'Bachelor' && (extEdu === 'Bachelor' || extEdu === 'Master' || extEdu === 'PhD')) || 
+            (reqEdu === 'Master' && (extEdu === 'Master' || extEdu === 'PhD')) ||
+            (reqEdu === 'PhD' && extEdu === 'PhD')) {
+            eduMatch = true;
+        }
+        eduDiv.innerHTML = `<span>Education: <strong>${extEdu}</strong> (Req: ${reqEdu})</span>` +
+            (eduMatch ? `<span style="color: var(--success); font-weight:600;">✓ Qualified</span>` : `<span style="color: var(--danger); font-weight:600;">✗ Mismatch</span>`);
+        expContainer.appendChild(eduDiv);
+
+        // 4. READABILITY & SEMANTIC FIT
+        const readContainer = document.getElementById('readabilityChecklist');
+        readContainer.innerHTML = '';
+
+        const wc = details.word_count || 0;
+        const wcDiv = document.createElement('div');
+        wcDiv.style.display = 'flex';
+        wcDiv.style.justifyContent = 'space-between';
+        let wcStatus = `<span style="color: var(--success); font-weight:600;">✓ Good (${wc} words)</span>`;
+        if (wc < 400) {
+            wcStatus = `<span style="color: var(--danger); font-weight:600;">✗ Short (${wc} words)</span>`;
+        } else if (wc > 1000) {
+            wcStatus = `<span style="color: var(--warning); font-weight:600;">⚠ Wordy (${wc} words)</span>`;
+        }
+        wcDiv.innerHTML = `<span>Resume Word Count</span>` + wcStatus;
+        readContainer.appendChild(wcDiv);
+
+        const verbs = details.action_verbs_found || [];
+        const verbsDiv = document.createElement('div');
+        verbsDiv.style.display = 'flex';
+        verbsDiv.style.justifyContent = 'space-between';
+        verbsDiv.innerHTML = `<span>Action Verbs Used: <strong>${verbs.length} found</strong></span>` +
+            (verbs.length >= 8 ? `<span style="color: var(--success); font-weight:600;">✓ Strong Impact</span>` : `<span style="color: var(--warning); font-weight:600;">⚠ Low Impact</span>`);
+        readContainer.appendChild(verbsDiv);
+
+        // Serve download link
+        document.getElementById('drawerDownloadLink').href = fileUrl;
+
+        // Form actions
+        document.getElementById('drawerShortlistForm').action = `/scores/${scoreId}/status`;
+        document.getElementById('drawerRejectForm').action = `/scores/${scoreId}/status`;
+
+        // Recreate icons
+        lucide.createIcons();
+
+        // Show drawer
+        overlay.classList.add('active');
+        drawer.classList.add('open');
+    }
+
+    function closeDetailDrawer() {
+        overlay.classList.remove('active');
+        drawer.classList.remove('open');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+
+{% block title %}Candidate Dashboard - Resume Screening Automation System{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div>
+        <h1 class="dashboard-title">Candidate Dashboard</h1>
+        <p style="color: var(--text-secondary);">Manage your profile, upload your resume, and check match scores for open positions.</p>
+    </div>
+</div>
+
+<div class="grid-2" style="align-items: start; margin-bottom: 2.5rem;">
+    <!-- Left Column: Resume Upload / Current Resume Profile -->
+    <div>
+        {% if resume %}
+            <div class="glass-panel" style="padding: 2rem; margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
+                    <h3 style="font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem;">
+                        <i data-lucide="file-text" style="color: var(--primary);"></i>
+                        Current Active Resume
+                    </h3>
+                    <span class="badge badge-primary">Active</span>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.2rem;">Filename</strong>
+                        <span style="font-family: monospace; font-size: 0.95rem;">{{ resume.filename }}</span>
+                    </div>
+                    
+                    <div class="grid-2" style="gap: 1rem;">
+                        <div>
+                            <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.2rem;">Extracted Name</strong>
+                            <span>{{ resume.parsed_name or 'N/A' }}</span>
+                        </div>
+                        <div>
+                            <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.2rem;">Extracted Email</strong>
+                            <span>{{ resume.parsed_email or 'N/A' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="gap: 1rem;">
+                        <div>
+                            <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.2rem;">Extracted Phone</strong>
+                            <span>{{ resume.parsed_phone or 'N/A' }}</span>
+                        </div>
+                        <div>
+                            <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.2rem;">Extracted Education</strong>
+                            <span class="badge badge-secondary">{{ resume.parsed_education or 'None' }}</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.2rem;">Parsed Experience</strong>
+                        <span class="badge badge-primary">{{ resume.parsed_experience or '0' }} Years</span>
+                    </div>
+
+                    <div>
+                        <strong style="color: var(--text-secondary); font-size: 0.85rem; display: block; margin-bottom: 0.5rem;">Parsed Skillset</strong>
+                        {% if resume.get_skills_list() %}
+                            <div class="skills-container">
+                                {% for skill in resume.get_skills_list() %}
+                                    <span class="skill-tag" style="background: rgba(255, 255, 255, 0.05); color: var(--text-primary);">{{ skill.upper() }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.9rem;">No skills identified in the resume text.</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Update Form Trigger -->
+                <button onclick="toggleUploadForm()" class="btn btn-secondary" style="width: 100%;">
+                    <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+                    <span>Upload New / Update Resume</span>
+                </button>
+            </div>
+        {% endif %}
+
+        <!-- Upload Form Container -->
+        <div class="glass-panel" id="uploadFormContainer" style="padding: 2rem; {% if resume %}display: none;{% endif %}">
+            <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="upload-cloud" style="color: var(--primary);"></i>
+                Upload Your Resume
+            </h3>
+
+            <form method="POST" action="/candidate/upload" enctype="multipart/form-data" id="uploadForm">
+                <!-- Drag-Drop Area -->
+                <div class="upload-area" id="dropArea" onclick="document.getElementById('file-input').click()">
+                    <i data-lucide="file-up" class="upload-icon"></i>
+                    <p class="upload-text">Drag and drop your file here</p>
+                    <p class="upload-sub">or click to browse from files</p>
+                    <p class="upload-sub" style="font-size: 0.75rem; margin-top: 0.5rem; color: var(--text-muted);">Supports PDF or DOCX format (Max 5MB)</p>
+                    <input type="file" id="file-input" name="resume" accept=".pdf,.docx" onchange="handleFileSelect(this)">
+                </div>
+
+                <div id="fileInfo" style="display: none; margin-top: 1rem; padding: 1rem; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); background: rgba(255,255,255,0.01);">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <span id="selectedFileName" style="font-size: 0.9rem; font-weight: 600;">resume.pdf</span>
+                        <button type="button" onclick="clearFileSelection()" style="background:none; border:none; color:var(--danger); cursor:pointer;">Remove</button>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;" disabled>
+                    <i data-lucide="check" style="width: 18px; height: 18px;"></i>
+                    <span>Process & Extract Profile</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Right Column: Jobs & Matching List -->
+    <div class="glass-panel" style="padding: 2rem;">
+        <h3 class="chart-title">Screening & Matching Status</h3>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+            Below is a list of available jobs. Upload your resume first, then click **Apply & Match** to analyze your fit.
+        </p>
+
+        {% if jobs %}
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for job in jobs %}
+                    {% set app_score = matches.get(job.id) %}
+                    <div class="job-item" style="display: block; padding: 1.25rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.75rem;">
+                            <div>
+                                <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);">{{ job.title }}</h4>
+                                <span style="font-size: 0.8rem; color: var(--text-secondary);">
+                                    Req: {{ job.experience_years }}+ Yrs Experience | {{ job.education }}
+                                </span>
+                            </div>
+                            
+                            <!-- Overall Score or Application Status -->
+                            {% if app_score %}
+                                <div>
+                                    {% if app_score.overall_score >= 80 %}
+                                        <span class="score-pill score-high">{{ app_score.overall_score }}%</span>
+                                    {% elif app_score.overall_score >= 60 %}
+                                        <span class="score-pill score-medium">{{ app_score.overall_score }}%</span>
+                                    {% else %}
+                                        <span class="score-pill score-low">{{ app_score.overall_score }}%</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Match details breakdown -->
+                        {% if app_score %}
+                            {% set details = app_score.get_details_dict() %}
+                            <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 0.75rem;">
+                                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
+                                    <span>Status: <strong class="badge {% if app_score.status == 'Shortlisted' %}badge-success{% elif app_score.status == 'Rejected' %}badge-danger{% else %}badge-warning{% endif %}">{{ app_score.status }}</strong></span>
+                                    <span>Evaluated: <strong>{{ app_score.scored_at.strftime('%Y-%m-%d') }}</strong></span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; font-size: 0.72rem; text-align: center;">
+                                    <div style="background: rgba(255,255,255,0.02); padding: 0.35rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.03);">
+                                        Skills: <strong>{{ app_score.skill_score }}%</strong>
+                                    </div>
+                                    <div style="background: rgba(255,255,255,0.02); padding: 0.35rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.03);">
+                                        ATS Audit: <strong>{{ details.get('ats_score', 50.0) }}%</strong>
+                                    </div>
+                                    <div style="background: rgba(255,255,255,0.02); padding: 0.35rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.03);">
+                                        Experience: <strong>{{ app_score.experience_score }}%</strong>
+                                    </div>
+                                    <div style="background: rgba(255,255,255,0.02); padding: 0.35rem; border-radius: 4px; border: 1px solid rgba(255,255,255,0.03);">
+                                        Readability: <strong>{{ details.get('semantic_score', app_score.tfidf_score) }}%</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                            <!-- Job Skills -->
+                            <div class="skills-container" style="margin: 0; max-width: 70%;">
+                                {% for s in job.get_skills_list() %}
+                                    <span class="skill-tag" style="font-size: 0.7rem; padding: 0.15rem 0.4rem;">{{ s.upper() }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Match button -->
+                            {% if resume %}
+                                <form method="POST" action="/jobs/{{ job.id }}/match">
+                                    <button type="submit" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                                        <i data-lucide="scan" style="width: 14px; height: 14px;"></i>
+                                        <span>{% if app_score %}Re-evaluate{% else %}Apply & Match{% endif %}</span>
+                                    </button>
+                                </form>
+                            {% else %}
+                                <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; opacity: 0.5;" disabled title="Upload resume first">
+                                    Apply & Match
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-secondary);">
+                <i data-lucide="briefcase" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                <p>No job postings are currently active.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Toggle between uploaded profile and update upload form
+    function toggleUploadForm() {
+        const container = document.getElementById('uploadFormContainer');
+        if (container.style.display === 'none') {
+            container.style.display = 'block';
+        } else {
+            container.style.display = 'none';
+        }
+    }
+
+    // Drag-Drop handling
+    const dropArea = document.getElementById('dropArea');
+    
+    if (dropArea) {
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropArea.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropArea.classList.remove('dragover');
+            }, false);
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            const fileInput = document.getElementById('file-input');
+            
+            if(files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect(fileInput);
+            }
+        }, false);
+    }
+
+    function handleFileSelect(input) {
+        const fileInfo = document.getElementById('fileInfo');
+        const submitBtn = document.getElementById('submitBtn');
+        const fileNameSpan = document.getElementById('selectedFileName');
+        
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            fileNameSpan.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+            fileInfo.style.display = 'block';
+            submitBtn.disabled = false;
+        }
+    }
+
+    function clearFileSelection() {
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('fileInfo');
+        const submitBtn = document.getElementById('submitBtn');
+        
+        fileInput.value = '';
+        fileInfo.style.display = 'none';
+        submitBtn.disabled = true;
+    }
+</script>
+{% endblock %}

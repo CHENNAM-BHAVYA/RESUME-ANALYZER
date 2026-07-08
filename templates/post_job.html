@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Post a New Job - Resume Screening Automation System{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <div style="margin-bottom: 2rem;">
+        <a href="/recruiter/dashboard" class="btn btn-secondary" style="padding: 0.5rem 1rem; margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i>
+            Back to Dashboard
+        </a>
+        <h1 class="dashboard-title">Post a New Job Requirement</h1>
+        <p style="color: var(--text-secondary);">Define job specifications and required skills for the screening engine.</p>
+    </div>
+
+    <div class="glass-panel" style="padding: 2.5rem;">
+        <form method="POST" action="/jobs/new">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="title">Job Title</label>
+                    <input type="text" id="title" name="title" class="form-control" placeholder="e.g., Senior Full Stack Developer" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="experience_years">Minimum Experience (Years)</label>
+                    <input type="number" id="experience_years" name="experience_years" class="form-control" min="0" max="30" placeholder="e.g., 3" required>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label" for="required_skills">Required Skills (Comma separated)</label>
+                    <input type="text" id="required_skills" name="required_skills" class="form-control" placeholder="e.g., Python, SQL, Git, React, Docker" required>
+                    <small style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 0.25rem;">Type skills separated by commas. These will be matched against candidate resumes.</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="education">Required Education Level</label>
+                    <select id="education" name="education" class="form-control" required>
+                        <option value="Any">Any Education Level</option>
+                        <option value="High School">High School</option>
+                        <option value="Diploma">Diploma</option>
+                        <option value="Bachelor">Bachelor's Degree</option>
+                        <option value="Master">Master's Degree</option>
+                        <option value="PhD">PhD / Doctorate</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+                <label class="form-label" for="description">Full Job Description</label>
+                <textarea id="description" name="description" class="form-control" rows="8" placeholder="Paste the complete job description text here. The AI engine uses this text to perform semantic TF-IDF matching." required></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                <a href="/recruiter/dashboard" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <i data-lucide="plus-circle" style="width: 18px; height: 18px;"></i>
+                    <span>Create & Publish Job</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
