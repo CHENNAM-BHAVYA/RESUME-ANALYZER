@@ -2,6 +2,8 @@
 
 A lightweight Flask app that accepts candidate resumes (PDF/DOCX), parses content, and scores matches against recruiter job posts using a combination of skill matching, ATS audit, experience alignment, and TF-IDF semantic similarity.
 
+## DEPLOYMENT LINK:https://resume-analyzer-u15z.onrender.com  
+
 ## Key Features
 - Upload and parse resumes (PDF/DOCX).
 - Auto-evaluate resumes against job posts with a composite scoring model.
