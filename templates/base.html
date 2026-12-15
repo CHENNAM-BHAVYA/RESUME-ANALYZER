@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Resume Screener{% endblock %}</title>
+    <!-- Lucide Icons for clean, modern SVG UI icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <header>
+        <nav class="navbar">
+            <a href="/" class="nav-brand">
+                <i data-lucide="scan-line" style="color: var(--primary);"></i>
+                <span>ResumeScreen.AI</span>
+            </a>
+            <ul class="nav-links">
+                {% if current_user.is_authenticated %}
+                    <li>
+                        <span style="color: var(--text-secondary); font-size: 0.9rem; margin-right: 0.5rem;">
+                            Hello, <strong>{{ current_user.name }}</strong> 
+                            <span class="badge {% if current_user.role == 'recruiter' %}badge-primary{% else %}badge-secondary{% endif %}" style="font-size: 0.7rem; margin-left: 0.25rem;">
+                                {{ current_user.role }}
+                            </span>
+                        </span>
+                    </li>
+                    {% if current_user.role == 'recruiter' %}
+                        <li><a href="/recruiter/dashboard" class="{% if request.path == '/recruiter/dashboard' %}active{% endif %}">Dashboard</a></li>
+                        <li><a href="/jobs/new" class="{% if request.path == '/jobs/new' %}active{% endif %}">Post Job</a></li>
+                    {% else %}
+                        <li><a href="/candidate/dashboard" class="{% if request.path == '/candidate/dashboard' %}active{% endif %}">Dashboard</a></li>
+                    {% endif %}
+                    <li><a href="/logout" class="btn btn-logout" style="padding: 0.4rem 0.8rem;">Logout</a></li>
+                {% else %}
+                    <li><a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Login</a></li>
+                    <li><a href="/register" class="btn btn-primary" style="padding: 0.5rem 1.2rem;">Register</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'danger' }}">
+                            <span style="display: flex; align-items: center; gap: 0.5rem;">
+                                {% if category == 'success' %}
+                                    <i data-lucide="check-circle" style="width: 18px; height: 18px;"></i>
+                                {% else %}
+                                    <i data-lucide="alert-triangle" style="width: 18px; height: 18px;"></i>
+                                {% endif %}
+                                {{ message }}
+                            </span>
+                            <button onclick="this.parentElement.remove()" style="background: none; border: none; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1;">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 Resume Screening Automation System. CH Bhavya - Final Year Major Project.</p>
+        <p style="font-size: 0.75rem; margin-top: 0.25rem; color: var(--text-muted);">Built with Python, Flask, scikit-learn & Glassmorphic UI</p>
+    </footer>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        lucide.createIcons();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
